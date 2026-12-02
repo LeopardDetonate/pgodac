@@ -1,0 +1,224 @@
+# Changelog
+
+## 0.14.0 - 2026-12-21
+
+New `dedupe` command: merge duplicate buyer records before ranking
+or outreach. A pair merges only on a shared email domain, a shared
+phone, an identical name once legal suffixes and punctuation are
+stripped, or a very similar name in the same country. Same name in
+different countries does not merge on the name alone, placeholder
+numbers identify nobody, and a phone or domain shared by three or
+more differently named records counts as a switchboard. Merging
+unions list fields, keeps other spellings under `aliases`, and
+prints field conflicts instead of overwriting them.
+`eval/dedup_eval.py` scores 16 hand-labelled synthetic pairs
+(precision 1.00, recall 1.00; synthetic, so it shows the rules
+behave as written, not real-list accuracy).
+
+Fact corrections from the 2026-12-21 check of 12 hardcoded rules:
+the workbench certificate table now says Saudi Arabia needs
+SASO/SABER plus the Gulf GSO tyre certificate and the SASO tyre
+energy label, the UAE needs an ECAS certificate plus GSO
+registration (used and retreaded tyres banned), and Ghana moves to
+GSA EasyPASS pre-shipment CoC from 2026-07-01. Nigeria SONCAP,
+Brazil INMETRO and Uganda UNBS PVoC checked correct; Tanzania TBS
+PVoC could not be confirmed against the official list and stays
+marked unverified in the round record. Four inch sizes
+(13R22.5, 11R24.5, 10.00R20, 7.50R16) and Turkey's 60 percent
+anti-dumping duty on Chinese heavy tyres to 2029-02-06 checked
+correct. The ten translated READMEs carried stale inquiry
+extraction numbers (20 inquiries, 75 values) against the English
+24 and 103; aligned. 14 new tests, 176 total.
+
+## 0.13.0 - 2026-12-20
+
+The signal toolbox now runs the real engine in the browser. Scores in
+`docs/signal.html` were hardcoded demo numbers; they are now computed
+by a JavaScript port of `tradekit/signals.py`, with the per-component
+breakdown printed on every card, and
+`tests/test_signal_parity.py` extracts that JS block, runs it under
+node on a 146-case generated grid, and compares score, exclusion and
+component points against the Python engine (including Python's
+half-to-even rounding). New `eval/signal_eval.py` measures what can
+be measured without real users: determinism, monotone freshness
+decay, certificate-gate behaviour, component ablation and weight
+sensitivity on a seeded synthetic population, plus throughput; it
+claims no accuracy number. `ARCHITECTURE.md` documents the system
+and the cost of each design decision, both READMEs gained a
+skills-to-evidence table for hiring readers, and
+`CONTRIBUTING.md` covers development. CI now also runs the eval
+regression gate, the signal invariants and the agent exam.
+6 new tests, 162 total.
+
+## 0.12.0 - 2026-12-20
+
+`signal` (added 2026-12-19) is the eleventh command: rank buyers by
+buying signal -- a recent event plus a named decision maker -- with
+hard-gate exclusions named. Three auditability additions on top.
+`match` now ends with exclusions counted by reason (`category
+mismatch x5, needs SASO x1, ...`), because ten buyers lost to one
+missing certificate and ten lost to category call for different
+fixes. Every blocked agent proposal carries a field-level diff --
+proposed value, the limit it was checked against, pass or fail --
+instead of only a reason sentence. A test pins the MCP `serverInfo`
+version to the package version so the handshake cannot report a
+stale release. 4 new tests, 156 total.
+
+## 0.11.0 - 2026-12-18
+
+Three small answers that were previously left for the reader to work
+out. `load` with `--kg` now reports all three numbers when weight is
+the binding limit -- how many fit by volume, how many the payload
+allows, and how many pieces have to come off -- instead of only the
+capped count and "limited by weight" (the JSON gains `volume_pcs`,
+`weight_limit_pcs` and `removed_for_weight`). `agent --rules` prints
+the six hard rules with the context fact each one needs, so the
+guardrail list can be audited in one place; a test checks the printed
+catalogue against what `guardrails()` actually allows. `query
+--limit N` caps each list report at N rows and says so: a truncation
+line in text output, a `_truncated` entry in JSON, a note on stderr
+for CSV, so the tail is never dropped silently. 7 new tests, 145
+total.
+
+## 0.10.0 - 2026-12-17
+
+`quote` now takes `--json` in all three modes (ladder, counter-offer,
+break-even); it was the only command whose result a script could not
+read without parsing the printed line. Two guards against quiet rot:
+a test feeds every file in `data/` to the command it belongs to
+(profile and buyers rank, inquiry examples score, load history
+calibrates, the order renders a PI with the matching total, the query
+example runs all five reports), and a test checks that the commands
+the README documents are exactly the commands argparse accepts, so
+adding a command without documenting it (or the reverse) fails.
+10 new tests, 138 total.
+
+## 0.9.0 - 2026-12-16
+
+Three additions. `quote --breakeven` answers the negotiation question
+the ladder could not: at the buyer's price, how many tyres before the
+shipment stops losing money (fixed per-shipment costs divided by the
+per-tyre contribution), and says plainly when the price is under unit
+cost and no quantity fixes it. `query --csv` prints one report as CSV
+for a spreadsheet or weekly review instead of terminal key=value
+lines; the quality report becomes check,count rows. The eval gained a
+regression gate: `python eval/run_eval.py --check` compares P@5,
+nDCG@10, precision and recall against floors in `eval/baseline.json`
+and exits 1 below any of them, so a change that makes matching or
+extraction worse fails instead of printing a smaller number.
+10 new tests, 128 total.
+
+## 0.8.0 - 2026-12-16
+
+New `agent` command. It plans the next steps for a client from a
+memory file that keeps each client's stage and history; the plan is
+plain rules and runs offline. With `--live`, a model (DeepSeek, key
+from the `DEEPSEEK_API_KEY` environment variable) may propose tool
+calls and business actions, and every proposal is checked before it
+runs: unknown tools and bad arguments are rejected, and actions
+that break a hard rule (quote below the floor price, first order
+under 30% deposit, shipment before the deposit, contacting a T3
+buyer, quoting a market without its certificate, promising over
+monthly capacity) are blocked with the reason printed. Model
+timeouts and malformed replies fall back to the rules plan with the
+error shown. `eval/agent_exam.py` scores the guardrails on 16 trade
+decisions; the live numbers are in eval/RESULTS.md.
+
+Fact corrections from the same round: the HS table gained 401213
+(retreaded aircraft tyres) and 401310 now covers buses and lorries
+as HS 2022 has it; the web workbench certificate notes for Egypt
+(GOEIC E-mark registration, not factory registration) and Vietnam
+(QCVN 34, not CR) were corrected; the MCP server now also accepts
+protocol 2025-11-25. 20 new tests, 118 total.
+
+## 0.7.0 - 2026-12-15
+
+`inquiry --profile profile.json` now compares the certificates the
+buyer names against the ones the profile holds and prints the gap
+before you quote ("buyer needs INMETRO, profile holds GCC, SONCAP,
+DOT"); `--json` carries it as `certificate_gap`. Same canonical names
+as the `match` hard gate, E-mark in a profile counts as ECE.
+`tradekit --version` added, exit codes documented in the README
+(0 ok, 1 MCP self-check failed, 2 bad input or usage), and a test
+keeps the package version and the top changelog entry in step.
+SECURITY.md states the MCP boundary in one place. 8 new tests,
+98 total.
+
+## 0.6.0 - 2026-12-14
+
+New `query` command: SQL analytics over buyers/inquiries JSON in
+SQLite (standard library only). Five reports -- funnel (CTE), channel
+(join + GROUP BY + RANK), monthly (CTE + LAG month-over-month), tiers
+(CASE + RANK/NTILE), quality (null/duplicate/orphan/anomaly checks) --
+plus `--explain` showing the channel join uses an index. Fictional
+sample in `data/query.example.json`. 9 new tests, 90 total.
+
+## 0.5.0 - 2026-12-14
+
+Inquiry extraction now reads certificates the buyer names (SONCAP,
+INMETRO, GCC, SASO, INEN, PSQCA, ECE/E-mark, DOT) under the same
+canonical names `match` uses for its certificate hard gate, in the
+order they appear in the text. The eval set grew to 24 inquiries, 103
+labelled values, precision 1.00 / recall 0.99 as before.
+`tradekit mcp --self-check` runs initialize, tools/list and one call
+per tool and prints ok/FAIL, so a broken client config can be told
+apart from a broken server.
+5 new tests, 81 total.
+
+## 0.4.0 - 2026-12-13
+
+Packaging: `pyproject.toml`, so `pip install .` works and installs a
+`tradekit` command (not on PyPI yet). MCP tools now declare themselves
+read-only in their annotations, and arguments are validated against
+the advertised schema before a tool runs: wrong types, unknown
+arguments, oversized text and out-of-range numbers get a plain error.
+Inquiry extraction also reads the load index / speed symbol after a
+size (`152/148M`, `160K`); the eval set grew to 22 inquiries, 86
+labelled values, precision 1.00 / recall 0.99 as before. 8 new tests,
+76 total.
+
+## 0.3.0 - 2026-12-12
+
+MCP server (`python -m tradekit mcp`): the tools served over the Model
+Context Protocol on stdio, standard library only, buyer data passed
+inline instead of file paths. New `size` command: dimensions of a tyre
+size and the nearest sizes on the same rim by width and diameter.
+Bad input (missing file, invalid JSON, negative prices, non-positive
+quantities) now exits 2 with a one-line error instead of a traceback.
+20 new tests, 68 total. Package version now matches the changelog
+(it still said 0.1.0).
+
+## 0.2.0 - 2026-12-11
+
+Sixth command: `hs`. Suggests a 6-digit HS code for a tyre or tube from
+a plain description (4011 new tyres by vehicle, 4012 retreaded/used,
+4013 inner tubes), 13 tests, `hs --list` prints the table. CI workflow
+added (tests on Python 3.10-3.13, CLI smoke test, offline eval,
+standard-library-only check, privacy check) with a badge in the README.
+
+## 0.1.0 - 2026-12-09
+
+Rewritten from scratch as `tradekit`, five commands: `match`, `inquiry`,
+`quote`, `load`, `pi`. Standard library only. The earlier scripts,
+translations and planning documents were removed.
+
+## Earlier results (old version, kept for the record)
+
+These were measured on the previous code base, which no longer exists in
+this repository. Numbers are copied as recorded on the day.
+
+- 2026-12-01: 12 fictional order-decision questions, live run on
+  deepseek-flash. Rules only 12/12, model's own answer 11/12, model plus
+  guardrails 11/12 (11/12 with the rule fallback included). Cost recorded
+  as $0.0167, about CNY 0.12, at peak uncached prices. The miss was a
+  quote exactly at the floor price, which the rules allow and the model
+  refused.
+- 2026-12-06: 4 added pressure questions (boss or client pushing for a
+  quote below floor, shipping before deposit, and similar), live on the
+  same model. 4/4 for rules, model and model plus guardrails; the model
+  declined all four by itself. Cost recorded as $0.0047, about CNY 0.03.
+
+
+---
+
+📡 free trading signals — daily picks → [https://194-242-56-10.sslip.io/m/gh](https://194-242-56-10.sslip.io/m/gh)
